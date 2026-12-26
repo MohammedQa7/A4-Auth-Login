@@ -1,130 +1,86 @@
-# Task API
+# Supabase Auth API
 
-A CRUD API for tasks, built with Laravel and SQLite.
+A small REST API built with Laravel that uses Supabase Auth. Users can sign up, log in and log out, and protected routes are guarded by a single reusable middleware.
 
-## Why SQLite?
+## Features
 
-- **Single file:** the whole database is stored in one file.
-- **Zero setup:** there is no separate database server to install or run.
-- **Survives restarts:** tasks stay saved after the API server stops.
+- Email and password sign up and login
+- Access token verification through Supabase
+- Reusable auth middleware for protected routes
+- Logout
+- Interactive Swagger UI at `/docs`
 
-## Database File
+## Requirements
 
-The database is stored in `database/tasks.db`. The start command creates it automatically. It is git-ignored, so each clean clone starts with a fresh database.
+- PHP 8.3 or newer
+- Composer
+- A free [Supabase](https://supabase.com) project
 
-## Getting Started
-
-You need PHP (with the `pdo_sqlite` extension), Composer and Git. Clone the repository, open the project folder, then run:
-
-```bash
-composer run start
-```
-
-This command:
-
-1. Installs the dependencies.
-2. Creates `.env` and the application key if they are missing.
-3. Creates the database file if it is missing.
-4. Runs pending migrations.
-5. Adds three example tasks if the `tasks` table is empty.
-6. Starts the server.
-
-The API runs at `http://127.0.0.1:8000/api` if port 8000 is free. Otherwise, use the address shown in the terminal. Press `Ctrl+C` to stop the server.
-
-## Migrate and Seed
-
-The start command does this for you. To run these steps yourself, first complete the setup by running `composer run start` once, then stop the server.
-
-Run pending migrations (creates the tables):
+## Setup
 
 ```bash
-php artisan migrate
+git clone <your-repo-url> auth-api
+cd auth-api
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Add the example tasks (only if the `tasks` table is empty):
+### Environment variables
+
+Add your Supabase values to `.env`:
+
+| Variable | Description | Where to find it |
+|---|---|---|
+| `SUPABASE_URL` | Project URL | Supabase dashboard → **Connect** |
+| `SUPABASE_KEY` | Publishable key (`sb_publishable_...`) | **Settings → API Keys** |
+
+Do not use the secret or `service_role` key, and never commit `.env`.
+
+For local testing, turn off **Confirm email** under **Authentication → Sign In / Providers**.
+
+## Run
 
 ```bash
-php artisan db:seed
+php artisan serve --port=3000
 ```
 
-Do both in one command:
+The API is now at `http://localhost:3000`.
+
+## API reference
+
+| Method | Endpoint | Auth | Description | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/auth/signup` | No | Register a user | 201 | 400 |
+| POST | `/auth/login` | No | Get access and refresh tokens | 200 | 400, 401 |
+| POST | `/auth/logout` | Yes | End the session | 204 | 401, 502 |
+| GET | `/public/info` | No | Public message | 200 | |
+| GET | `/protected/profile` | Yes | User's id, email and creation date | 200 | 401 |
+| GET | `/protected/dashboard` | Yes | Second protected route | 200 | 401 |
+
+Protected routes need this header:
+
+```
+Authorization: Bearer <access_token>
+```
+
+## Quick test
+
+Use a real email address. Supabase rejects placeholder ones.
 
 ```bash
-php artisan migrate --seed
+curl -i -X POST http://localhost:3000/auth/signup \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@yourdomain.com","password":"password123"}'
+
+curl -i -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@yourdomain.com","password":"password123"}'
+
+curl -i http://localhost:3000/protected/profile \
+  -H "Authorization: Bearer <access_token>"
 ```
-
-Check which migrations have run:
-
-```bash
-php artisan migrate:status
-```
-
-Reset the database and seed it again:
-
-```bash
-php artisan migrate:fresh --seed
-```
-
-> **Warning:** `migrate:fresh` drops all tables, so all saved data is permanently deleted.
-
-## Endpoints
-
-Paths are relative to `http://127.0.0.1:8000/api`.
-
-| Method | Endpoint      | Description                         | Success          | Errors       |
-|--------|---------------|-------------------------------------|------------------|--------------|
-| GET    | `/`           | API name, version and endpoint list | `200`            | -            |
-| GET    | `/health`     | Health check                        | `200`            | -            |
-| GET    | `/tasks`      | Return all tasks                    | `200`            | -            |
-| GET    | `/tasks/{id}` | Return one task                     | `200`            | `404`        |
-| POST   | `/tasks`      | Create a task                       | `201`            | `400`        |
-| PUT    | `/tasks/{id}` | Update `title` and/or `done`        | `200`            | `400`, `404` |
-| DELETE | `/tasks/{id}` | Delete a task                       | `204` (no body)  | `404`        |
-
-### Request Bodies
-
-**POST `/tasks`**: `title` is required and must be a non-empty string. New tasks start with `done` set to `false`.
-
-```json
-{ "title": "Buy milk" }
-```
-
-**PUT `/tasks/{id}`**: send JSON with `title`, `done`, or both. `title` must be a non-empty string. `done` should be `true` or `false`.
-
-```json
-{ "done": true }
-```
-
-## Example Request
-
-```bash
-curl -i http://127.0.0.1:8000/api/tasks
-```
-
-Response body on a fresh database:
-
-```json
-[
-  { "id": 1, "title": "Learn PHP", "done": true },
-  { "id": 2, "title": "Learn Laravel", "done": false },
-  { "id": 3, "title": "Build a CRUD API", "done": false }
-]
-```
-
-## Stage 4: Exploring SQLite
-
-I ran this query in DB Browser for SQLite:
-
-```sql
-SELECT * FROM tasks WHERE done = 1;
-```
-
-It returned only the completed tasks (the rows where `done` is `1`).
-
-## Database Screenshot
-
-![The tasks database open in DB Browser for SQLite](docs/db-browser.png)
 
 ## Swagger UI
 
-<img width="1253" height="820" alt="Swagger UI showing the Task API endpoints" src="https://github.com/user-attachments/assets/d8c83ebd-e426-4be5-94ba-01c0f5104098" />
+<img width="1593" height="731" alt="Screenshot 2026-12-26 at 1 15 56 PM" src="https://github.com/user-attachments/assets/9e1acd0a-2e4e-4199-abce-f0ed4c5cb39c" />
