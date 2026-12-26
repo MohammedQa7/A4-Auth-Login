@@ -16,11 +16,5 @@ Route::get('/public/info', fn () => response()->json([
     'message' => 'Welcome stranger! This info is public.',
 ]));
 
-Route::get('/protected/profile', function (Request $request) {
-    if (! preg_match('/^Bearer\s+(\S+)$/i', $request->header('Authorization', ''), $matches)) {
-        return response()->json(['error' => 'Access token required'], 401);
-    }
-    $token = $matches[1];
+Route::get('/protected/profile', [AuthController::class, 'profile']);
 
-    return response()->json(['message' => 'Token received']);
-});
