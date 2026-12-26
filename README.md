@@ -42,10 +42,10 @@ For local testing, turn off **Confirm email** under **Authentication → Sign In
 ## Run
 
 ```bash
-php artisan serve --port=3000
+php artisan serve
 ```
 
-The API is now at `http://localhost:3000`.
+The API is now at `http://localhost:8000/api`.
 
 ## API reference
 
@@ -69,15 +69,15 @@ Authorization: Bearer <access_token>
 Use a real email address. Supabase rejects placeholder ones.
 
 ```bash
-curl -i -X POST http://localhost:3000/auth/signup \
+curl -i -X POST http://localhost:8000/api/auth/signup \
   -H "Content-Type: application/json" \
   -d '{"email":"you@yourdomain.com","password":"password123"}'
 
-curl -i -X POST http://localhost:3000/auth/login \
+curl -i -X POST http://localhost:8000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"you@yourdomain.com","password":"password123"}'
 
-curl -i http://localhost:3000/protected/profile \
+curl -i http://localhost:8000/api/protected/profile \
   -H "Authorization: Bearer <access_token>"
 ```
 
